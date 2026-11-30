@@ -728,7 +728,7 @@ label.sg{display:inline-block;position:relative;color:var(--ink);font-weight:500
             <div class="rules">
               <div><span>02:01–17:59</span> กลางวัน = 1 แต้ม / ชั่วโมง</div>
               <div><span>18:00–02:00</span> กลางคืน = 2 แต้ม / ชั่วโมง</div>
-              <div>สะสมชั่วโมงจากทุกกะ ครบ 1 ชม. กลางวัน = 1 แต้ม · ครบ 1 ชม. กลางคืน = 2 แต้ม (เศษที่ยังไม่ครบ 1 ชม. สะสมต่อไปยังกะถัดไป ไม่หายไป ไม่มีขั้นต่ำต่อกะ) · ได้แต้มเมื่อกดออกเวร · ครบ 30 แต้มรับโบนัส · แต้มต่อกะในตารางเป็นค่าประมาณตามสัดส่วน</div>
+              <div>สะสมชั่วโมงจากทุกกะ ครบ 1 ชม. กลางวัน = 1 แต้ม · ครบ 1 ชม. กลางคืน = 2 แต้ม (เศษที่ยังไม่ครบ 1 ชม. สะสมต่อไปยังกะถัดไป ไม่หายไป ไม่มีขั้นต่ำต่อกะ) · ได้แต้มเมื่อกดออกเวร · ครบ 30 แต้มในรอบได้รับโบนัสตามอัตราของตำแหน่ง 1 ครั้ง ไม่คูณเพิ่ม · แต้มต่อกะในตารางเป็นค่าประมาณตามสัดส่วน</div>
             </div>
           </div>
         </div>
@@ -894,7 +894,7 @@ label.sg{display:inline-block;position:relative;color:var(--ink);font-weight:500
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Badge</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>สถานะ</th><th class="num">ชั่วโมง</th><th class="num">แต้ม (รอบนี้)</th><th class="num">แต้มรวม</th><th>โบนัส</th></tr></thead>
+            <thead><tr><th>Badge</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>สถานะ</th><th class="num">ชั่วโมง</th><th class="num">แต้ม (รอบนี้)</th><th>โบนัส</th></tr></thead>
             <tbody id="aBody"></tbody>
           </table>
         </div>
@@ -942,7 +942,7 @@ label.sg{display:inline-block;position:relative;color:var(--ink);font-weight:500
           </div>
           <div class="empty" id="repEmpty" hidden>ยังไม่มีเจ้าหน้าที่ผ่านเกณฑ์ 30 แต้มในรอบนี้</div>
         </div>
-        <p class="hint" style="margin-top:10px">เงินโบนัส = จำนวนครั้งที่ครบ 30 แต้ม × อัตราของตำแหน่ง (ตั้งค่าได้ที่แท็บ “ตั้งค่า”) · นับเฉพาะกะที่ออกเวรแล้ว</p>
+        <p class="hint" style="margin-top:10px">เงินโบนัส = ครบ 30 แต้มในรอบ ได้รับตามอัตราของตำแหน่ง 1 ครั้ง (ไม่คูณเพิ่มแม้แต้มเกินกว่านั้น) (ตั้งค่าได้ที่แท็บ “ตั้งค่า”) · นับเฉพาะกะที่ออกเวรแล้ว</p>
       
 <div id="atCaseFee" style="margin-top:28px;padding-top:20px;border-top:2px solid var(--line)">
         <div class="card">
@@ -1080,7 +1080,7 @@ label.sg{display:inline-block;position:relative;color:var(--ink);font-weight:500
             <button type="button" class="btn sm" id="addRank" style="justify-self:start">+ เพิ่มตำแหน่ง</button>
             <div id="ratesMsg" class="msg err" hidden></div>
             <button class="btn primary" type="submit" style="justify-self:start">บันทึกการตั้งค่า</button>
-            <p class="hint">เรียงจากตำแหน่งสูงไปต่ำ ลากที่ไอคอน ⠿ ด้านซ้ายเพื่อสลับลำดับ (หรือกดลูกศรขึ้น/ลงเมื่อโฟกัสที่ไอคอน) แล้วกด “บันทึกการตั้งค่า” · ลำดับนี้ใช้ทั้งในรายการลงทะเบียนและในเอกสาร PDF · เงินโบนัสคิดต่อการครบ 30 แต้ม 1 ครั้ง · ถ้าแก้ชื่อ Rank เจ้าหน้าที่ที่ใช้ชื่อเดิมจะถูกเปลี่ยนตามให้อัตโนมัติ</p>
+            <p class="hint">เรียงจากตำแหน่งสูงไปต่ำ ลากที่ไอคอน ⠿ ด้านซ้ายเพื่อสลับลำดับ (หรือกดลูกศรขึ้น/ลงเมื่อโฟกัสที่ไอคอน) แล้วกด “บันทึกการตั้งค่า” · ลำดับนี้ใช้ทั้งในรายการลงทะเบียนและในเอกสาร PDF · เงินโบนัสจ่ายครั้งเดียวต่อรอบเมื่อครบ 30 แต้ม ไม่คูณเพิ่ม · ถ้าแก้ชื่อ Rank เจ้าหน้าที่ที่ใช้ชื่อเดิมจะถูกเปลี่ยนตามให้อัตโนมัติ</p>
           </form>
         </div>
         <div class="card pwcard">
@@ -1224,7 +1224,7 @@ function statsFor(officer,shifts){
   if(officer&&officer.activeStart) minutes+=(Date.now()-officer.activeStart)/60000;
   const redeemed=officer?.bonusRedeemed||0;
   const avail=Math.max(0,points-redeemed);
-  return {minutes,points,dayMs,nightMs,done,redeemed,avail,paid:Math.floor(redeemed/GOAL),eligible:Math.floor(avail/GOAL)};
+  return {minutes,points,dayMs,nightMs,done,redeemed,avail,paid:redeemed>=GOAL?1:0,eligible:(points>=GOAL&&redeemed<GOAL)?1:0};
 }
 
 /* ---- crypto ---- */
@@ -1356,11 +1356,12 @@ function renderMe(){
   const st=statsFor(me,myShifts);
   $('#sHours').innerHTML=hours1(st.minutes)+'<small> ชม.</small>';
   $('#sShifts').textContent=st.done+' กะที่เสร็จสิ้น';
-  $('#sPts').innerHTML=fmtP(st.avail)+'<small> / '+GOAL+'</small>';
-  $('#sBar').style.width=Math.min(100,st.avail/GOAL*100)+'%';
+  $('#sPts').innerHTML=fmtP(st.points)+'<small> / '+GOAL+'</small>';
+  $('#sBar').style.width=Math.min(100,st.points/GOAL*100)+'%';
   const bc=$('#sBonusCard');
-  if(st.eligible>0){bc.classList.add('bonus');$('#sBonus').textContent='ได้รับเงินโบนัส';$('#sBonusSub').textContent='ครบ '+GOAL+' แต้มแล้ว'+(st.eligible>1?' ('+st.eligible+' ครั้ง)':'')+' · ติดต่อ Admin';}
-  else{bc.classList.remove('bonus');$('#sBonus').textContent='ยังไม่ถึง';$('#sBonusSub').textContent='อีก '+fmtP(GOAL-st.avail)+' แต้ม'+(st.paid?' · รับไปแล้ว '+st.paid+' ครั้ง':'');}
+  if(st.eligible>0){bc.classList.add('bonus');$('#sBonus').textContent='ได้รับเงินโบนัส';$('#sBonusSub').textContent='ครบ '+GOAL+' แต้มแล้ว · ติดต่อ Admin';}
+  else if(st.paid){bc.classList.remove('bonus');$('#sBonus').textContent='รับโบนัสแล้ว ✓';$('#sBonusSub').textContent='ครบ '+GOAL+' แต้มและรับโบนัสของรอบนี้แล้ว';}
+  else{bc.classList.remove('bonus');$('#sBonus').textContent='ยังไม่ถึง';$('#sBonusSub').textContent='อีก '+fmtP(Math.max(0,GOAL-st.points))+' แต้ม';}
   $('#histBody').innerHTML=myShifts.map(x=>rowHtml(x)).join('');
   $('#histEmpty').hidden=myShifts.length>0;
   $('#histCount').textContent=(myShifts.length?myShifts.length+' รายการ · ':'')+(periodStart?'รอบเริ่ม '+fDate(periodStart):'รอบปัจจุบัน');
@@ -2033,7 +2034,7 @@ async function closeShift(badge,o,opt={}){
   await db.doc('officers/'+badge).update({activeShiftId:null,activeStart:null});
   const sp=splitMs(start,end);
   const base=(badge===myBadge&&me)?statsFor({...me,activeStart:null},myShifts):statsFor({...o,activeStart:null},allShifts.filter(x=>x.badge===badge));
-  const after=accPoints(base.dayMs+sp.day,base.nightMs+sp.night), gained=after-base.points, total=Math.max(0,after-base.redeemed);
+  const after=accPoints(base.dayMs+sp.day,base.nightMs+sp.night), gained=after-base.points, total=after;
   notify('out',o,{start,end,minutes,points:gained,total,forced:!!opt.forced,manual:!!opt.manual});
 }
 
@@ -2162,11 +2163,11 @@ function renderAdminRows(){
   $('#aEmpty').hidden=allOfficers.length>0;
   $('#aBody').innerHTML=shown.map(({o,st,shifts})=>{
     const open=openRow===o.badge;
-    let h=`<tr class="officer" data-badge="${esc(o.badge)}"><td class="badge-no">${esc(o.badge)}</td><td>${esc(o.first+' '+o.last)} </td><td>${esc(o.rank)}</td><td>${o.activeShiftId?'<span class="pill live">● เข้าเวร '+fTime(o.activeStart)+'</span>':'<span class="pill">นอกเวร</span>'}</td><td class="num mono">${hours1(st.minutes)}</td><td class="num mono">${fmtP(st.avail)}</td><td class="num mono">${fmtP(st.points)}</td><td>${st.eligible?'<span class="pill gold">ได้รับโบนัส'+(st.eligible>1?' ×'+st.eligible:'')+'</span>':(st.paid?'<span class="hint">จ่ายแล้ว '+st.paid+' ครั้ง</span>':'<span class="hint">—</span>')}</td></tr>`;
+    let h=`<tr class="officer" data-badge="${esc(o.badge)}"><td class="badge-no">${esc(o.badge)}</td><td>${esc(o.first+' '+o.last)} </td><td>${esc(o.rank)}</td><td>${o.activeShiftId?'<span class="pill live">● เข้าเวร '+fTime(o.activeStart)+'</span>':'<span class="pill">นอกเวร</span>'}</td><td class="num mono">${hours1(st.minutes)}</td><td class="num mono">${fmtP(st.points)}</td><td>${st.eligible?'<span class="pill gold">ได้รับโบนัส</span>':(st.paid?'<span class="hint">จ่ายแล้ว</span>':'<span class="hint">—</span>')}</td></tr>`;
     if(open){
-      h+=`<tr class="detail"><td colspan="8"><div class="detail-actions">
+      h+=`<tr class="detail"><td colspan="7"><div class="detail-actions">
         <button class="btn sm" data-act="edit" data-badge="${esc(o.badge)}">${editRow===o.badge?'ปิดการแก้ไข':'แก้ไขข้อมูล'}</button>
-        <button class="btn sm primary" data-act="paybonus" data-badge="${esc(o.badge)}" ${st.eligible?'':'disabled'}>บันทึกจ่ายโบนัส (−30 แต้ม)</button>
+        <button class="btn sm primary" data-act="paybonus" data-badge="${esc(o.badge)}" ${st.eligible?'':'disabled'}>บันทึกจ่ายโบนัส</button>
         ${o.activeShiftId?`<button class="btn sm" data-act="forceout" data-badge="${esc(o.badge)}">บังคับออกเวร</button>`:''}
         ${st.redeemed?`<button class="btn sm" data-act="undobonus" data-badge="${esc(o.badge)}">ยกเลิกการจ่ายโบนัสล่าสุด</button>`:''}
         ${o.badge!==myBadge?`<button class="btn sm danger" data-act="delofficer" data-badge="${esc(o.badge)}">ลบเจ้าหน้าที่</button>`:''}
@@ -3716,7 +3717,7 @@ function buildReport(){
   const by={}; allShifts.forEach(s=>(by[s.badge]=by[s.badge]||[]).push(s));
   const rows=allOfficers.map(o=>{
     const st=statsFor({...o,activeStart:null},by[o.badge]||[]);
-    const ri=rankInfo(o.rank), times=Math.floor(st.points/GOAL), rate=+(ri?.rate||0);
+    const ri=rankInfo(o.rank), times=st.points>=GOAL?1:0, rate=+(ri?.rate||0);
     const done=(by[o.badge]||[]).filter(x=>x.end), nm=done.reduce((a,x)=>a+nightMin(x.start,x.end),0), lastEnd=done.reduce((m,x)=>Math.max(m,x.end),0)||null;
     return {badge:o.badge,first:o.first,last:o.last,rank:o.rank,category:ri?.category||'',order:rankOrder(o.rank),minutes:Math.round(st.minutes),nightMinutes:nm,dayMinutes:Math.max(0,Math.round(st.minutes)-nm),lastEnd,shifts:st.done,points:st.points,times,paid:st.paid,rate,amount:times*rate};
   }).sort((a,b)=>a.order-b.order||b.amount-a.amount||a.badge.localeCompare(b.badge));
@@ -3760,14 +3761,19 @@ $('#cutBtn').onclick=async e=>{
 /* ---- hours per officer ---- */
 let hrSrc='current';
 function recalcBackup(k){
-  if(!k||!Array.isArray(k.shifts)||!k.shifts.length||k.shiftsOmitted) return k;
-  const by={}; k.shifts.forEach(x=>(by[x.badge]=by[x.badge]||[]).push(x));
+  if(!k||!Array.isArray(k.rows)) return k;
+  const hasSh=Array.isArray(k.shifts)&&k.shifts.length&&!k.shiftsOmitted;
+  const by={}; if(hasSh) k.shifts.forEach(x=>(by[x.badge]=by[x.badge]||[]).push(x));
   const goal=k.goal||GOAL;
-  const rows=(k.rows||[]).map(r=>{
-    const sh=by[r.badge]; if(!sh) return r;
-    const a=accFor(sh), times=Math.floor(a.points/goal);
-    return {...r,points:a.points,times,amount:times*(+r.rate||0),pointsOld:r.points,recalc:true};
+  const rows=k.rows.map(r=>{
+    let points=r.points, times=+r.times||0, changed=false;
+    const sh=hasSh?by[r.badge]:null;
+    if(sh){const a=accFor(sh);points=a.points;times=a.points>=goal?1:0;changed=true}
+    else if(times>1){times=1;changed=true}
+    if(!changed) return r;
+    return {...r,points,times,amount:times*(+r.rate||0),pointsOld:r.points,timesOld:r.times,recalc:true};
   });
+  if(!rows.some(r=>r.recalc)) return k;
   const el=rows.filter(x=>x.times>0);
   return {...k,rows,eligibleCount:el.length,totalAmount:el.reduce((a,x)=>a+x.amount,0),recalc:true,totalAmountOld:k.totalAmount};
 }
