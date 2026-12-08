@@ -918,7 +918,7 @@ label.sg{display:inline-block;position:relative;color:var(--ink);font-weight:500
           <div class="period-info">
             <span class="k">รอบปัจจุบัน</span>
             <b id="perRange">—</b>
-            <span class="hint">การตัดยอดจะสำรองข้อมูลรอบนี้ไว้ (ตัดย้อนหลังได้ — นับเฉพาะชั่วโมงถึงเวลาที่เลือก ส่วนหลังจากนั้นไปอยู่รอบใหม่) · ระบบตัดอัตโนมัติทุกวันจันทร์ 06:00 น. ถึงสิ้นวันอาทิตย์ ตอนมีคนเปิดเว็บ แล้วเริ่มนับชั่วโมงและแต้มของทุกคนใหม่จากศูนย์ กะที่ยังไม่ออกเวรจะไปนับในรอบใหม่</span>
+            <span class="hint">การตัดยอดจะสำรองข้อมูลรอบนี้ไว้ (ตัดย้อนหลังได้ — นับเฉพาะชั่วโมงถึงเวลาที่เลือก ส่วนหลังจากนั้นไปอยู่รอบใหม่) · ระบบตัดอัตโนมัติทุกวันจันทร์ 06:00 น. ถึงเวลา 06:00 น. ของวันจันทร์นั้น ตอนมีคนเปิดเว็บ แล้วเริ่มนับชั่วโมงและแต้มของทุกคนใหม่จากศูนย์ กะที่ยังไม่ออกเวรจะไปนับในรอบใหม่</span>
           </div>
           <div class="cut-ctl" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
             <select id="cutWhen" aria-label="ตัดยอดถึงเมื่อไร"><option value="now">ตัดยอดถึงตอนนี้</option><option value="sun" id="cutSunOpt">ถึงสิ้นวันอาทิตย์ที่ผ่านมา</option><option value="custom">กำหนดวัน-เวลาเอง (ย้อนหลัง)</option></select>
@@ -1116,6 +1116,7 @@ label.sg{display:inline-block;position:relative;color:var(--ink);font-weight:500
             </div>
             <label>Webhook URL · ห้องประกาศ “สถานีเปิด / ปิด” (คนละห้องกับด้านบน ใช้แจ้งหน่วยงานอื่น)<input id="dStationUrl" placeholder="https://discord.com/api/webhooks/..." autocomplete="off"></label>
             <label>Webhook URL · ห้องแจ้งลา (แจ้งเมื่อมีการลงลาหรือยกเลิกการลา · ต้องเป็นคนละห้องกับสองช่องด้านบน)<input id="dLeaveUrl" placeholder="https://discord.com/api/webhooks/..." autocomplete="off"></label>
+            <label>Webhook URL · ห้องแจ้งตัดยอด + เอกสาร PDF (ไม่บังคับ · ถ้าเว้นว่างจะส่งไปห้องแจ้งเข้า-ออกเวร)<input id="dCutUrl" placeholder="https://discord.com/api/webhooks/..." autocomplete="off"></label>
             <div id="dMsg" class="msg err" hidden></div>
             <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="submit">บันทึก</button><button class="btn" type="button" id="dTest">ส่งข้อความทดสอบ (ห้องเข้า-ออกเวร)</button><button class="btn" type="button" id="dStationTest">ทดสอบห้องประกาศสถานีเปิด/ปิด</button><button class="btn" type="button" id="dLeaveTest">ทดสอบห้องแจ้งลา</button></div>
             <p class="hint">สร้าง Webhook ได้ที่ Discord: ตั้งค่าช่อง (Edit Channel) → Integrations → Webhooks → New Webhook → Copy Webhook URL · ข้อความแจ้งเตือนจะมีลิงก์กลับมาที่เว็บนี้</p>
@@ -1443,7 +1444,7 @@ let DISCORD={};
 const siteUrl=()=>location.href.split('#')[0].split('?')[0];
 function renderDiscord(){
   if(!$('#fDiscord')||$('#fDiscord').contains(document.activeElement)) return;
-  $('#dUrl').value=DISCORD.url||''; $('#dStationUrl').value=DISCORD.stationUrl||''; $('#dLeaveUrl').value=DISCORD.leaveUrl||''; $('#dIn').checked=DISCORD.onIn!==false; $('#dOut').checked=DISCORD.onOut!==false; $('#dCut').checked=DISCORD.onCut!==false; $('#dCal').checked=DISCORD.onCal!==false; $('#dCase').checked=DISCORD.onCase!==false;
+  $('#dUrl').value=DISCORD.url||''; $('#dStationUrl').value=DISCORD.stationUrl||''; $('#dLeaveUrl').value=DISCORD.leaveUrl||''; $('#dCutUrl').value=DISCORD.cutUrl||''; $('#dIn').checked=DISCORD.onIn!==false; $('#dOut').checked=DISCORD.onOut!==false; $('#dCut').checked=DISCORD.onCut!==false; $('#dCal').checked=DISCORD.onCal!==false; $('#dCase').checked=DISCORD.onCase!==false;
 }
 const validHook=u=>/^https:\/\/(canary\.|ptb\.)?(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+/.test(u);
 async function postHook(url,payload){
@@ -1451,7 +1452,7 @@ async function postHook(url,payload){
   if(!r.ok) throw new Error('Discord ตอบกลับ '+r.status);
 }
 function notify(kind,o,x){
-  const url=DISCORD.url; if(!url||!validHook(url)) return;
+  const url=(kind==='cut'&&DISCORD.cutUrl&&validHook(DISCORD.cutUrl))?DISCORD.cutUrl:DISCORD.url; if(!url||!validHook(url)) return;
   if(kind==='in'&&DISCORD.onIn===false) return;
   if(kind==='out'&&DISCORD.onOut===false) return;
   if(kind==='cut'&&DISCORD.onCut===false) return;
@@ -1505,13 +1506,14 @@ function notify(kind,o,x){
 }
 $('#fDiscord').addEventListener('submit',async e=>{
   e.preventDefault(); err('#dMsg','');
-  const url=$('#dUrl').value.trim(), stationUrl=$('#dStationUrl').value.trim(), leaveUrl=$('#dLeaveUrl').value.trim();
+  const url=$('#dUrl').value.trim(), stationUrl=$('#dStationUrl').value.trim(), leaveUrl=$('#dLeaveUrl').value.trim(), cutUrl=$('#dCutUrl').value.trim();
+  if(cutUrl&&!validHook(cutUrl)) return err('#dMsg','Webhook URL ห้องแจ้งตัดยอดไม่ถูกต้อง ต้องขึ้นต้นด้วย https://discord.com/api/webhooks/');
   if(url&&!validHook(url)) return err('#dMsg','Webhook URL ห้องเข้า-ออกเวรไม่ถูกต้อง ต้องขึ้นต้นด้วย https://discord.com/api/webhooks/');
   if(stationUrl&&!validHook(stationUrl)) return err('#dMsg','Webhook URL ห้องประกาศสถานีเปิดไม่ถูกต้อง ต้องขึ้นต้นด้วย https://discord.com/api/webhooks/');
   if(url&&stationUrl&&url===stationUrl) return err('#dMsg','ห้องประกาศสถานีเปิดต้องเป็นคนละห้องกับห้องแจ้งเข้า-ออกเวร (ใช้ Webhook คนละอัน)');
   if(leaveUrl&&!validHook(leaveUrl)) return err('#dMsg','Webhook URL ห้องแจ้งลาไม่ถูกต้อง ต้องขึ้นต้นด้วย https://discord.com/api/webhooks/');
   if(leaveUrl&&(leaveUrl===url||leaveUrl===stationUrl)) return err('#dMsg','ห้องแจ้งลาต้องเป็นคนละห้องกับห้องแจ้งเข้า-ออกเวรและห้องประกาศสถานี (ใช้ Webhook คนละอัน)');
-  try{await db.doc('config/bonus').set({discord:{url,stationUrl,leaveUrl,onIn:$('#dIn').checked,onOut:$('#dOut').checked,onCut:$('#dCut').checked,onCal:$('#dCal').checked,onCase:$('#dCase').checked}},{merge:true});document.activeElement.blur();toast('บันทึกการแจ้งเตือน Discord แล้ว')}
+  try{await db.doc('config/bonus').set({discord:{url,stationUrl,leaveUrl,cutUrl,onIn:$('#dIn').checked,onOut:$('#dOut').checked,onCut:$('#dCut').checked,onCal:$('#dCal').checked,onCase:$('#dCase').checked}},{merge:true});document.activeElement.blur();toast('บันทึกการแจ้งเตือน Discord แล้ว')}
   catch(x){err('#dMsg','บันทึกไม่สำเร็จ ลองอีกครั้ง')}
 });
 $('#dTest').onclick=async()=>{
@@ -3755,15 +3757,16 @@ $('#repBack').onclick=()=>{repSource=null;renderReport()};
 /* ---- cutoff + backups ---- */
 /* cut-off point: now | end of last Sunday (Mon 00:00 Thai) | custom */
 const monday0=ts=>{const d=Date.parse(ymdOf(ts)+'T00:00:00+07:00'),dow=new Date(d+7*HOUR).getUTCDay();return d-((dow+6)%7)*DAY}; // Monday 00:00 (TH) of week containing ts
+const lastMon6=ts=>{let c=monday0(ts)+6*HOUR;if(c>ts)c-=7*DAY;return c}; // most recent Monday 06:00 (TH)
 function selCut(){
   const v=($('#cutWhen')||{}).value||'now', now=Date.now();
-  if(v==='sun'){const at=monday0(now);return {at:at>(periodStart||0)&&at<=now?at:null,mode:v}}
+  if(v==='sun'){const at=lastMon6(now);return {at:at>(periodStart||0)&&at<=now?at:null,mode:v}}
   if(v==='custom'){const x=($('#cutAt')||{}).value;const at=x?Date.parse(x+':00+07:00'):NaN;return {at:isFinite(at)?at:null,mode:v,bad:!isFinite(at)}}
   return {at:null,mode:'now'};
 }
 function fillCutOpts(){
   const s=$('#cutWhen'); if(!s) return;
-  const m=monday0(Date.now()); $('#cutSunOpt').textContent='ถึงสิ้นวันอาทิตย์ที่ผ่านมา ('+fDate(m-DAY)+' 24:00 / '+fDate(m)+' 00:00)';
+  const m=lastMon6(Date.now()); $('#cutSunOpt').textContent='ถึงจันทร์ล่าสุด 06:00 น. ('+fDate(m)+' 06:00)';
   $('#cutAtWrap').hidden=s.value!=='custom';
 }
 async function loadCutData(){
@@ -3810,8 +3813,7 @@ $('#cutBtn').onclick=async e=>{
 let autoBusy=false;
 async function autoCutCheck(){
   if(autoBusy||!db) return;
-  const now=Date.now(), m=monday0(now), trig=m+6*HOUR;
-  if(now<trig) return;
+  const now=Date.now(), m=lastMon6(now);
   autoBusy=true;
   try{
     const bs=await db.doc('config/bonus').get(); if(bs.exists&&bs.data().autoCut===false) return;
@@ -3828,7 +3830,7 @@ async function autoCutCheck(){
     try{
       const {offs,shs}=await loadCutData();
       const doc=await performCut(m,offs,shs,pStart,'auto');
-      logAct('cutoff','ตัดยอดอัตโนมัติ','ถึง '+fDate(m)+' 00:00 · '+doc.eligibleCount+' คน · '+doc.totalAmount,{role:'system',badge:'',name:'ระบบอัตโนมัติ'});
+      logAct('cutoff','ตัดยอดอัตโนมัติ','ถึง '+fDate(m)+' 06:00 · '+doc.eligibleCount+' คน · '+doc.totalAmount,{role:'system',badge:'',name:'ระบบอัตโนมัติ'});
     }catch(x){ try{await ref.set({start:pStart,autoClaim:null},{merge:true})}catch(e){} }
   }catch(e){}
   finally{autoBusy=false}
