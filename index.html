@@ -918,9 +918,14 @@ label.sg{display:inline-block;position:relative;color:var(--ink);font-weight:500
           <div class="period-info">
             <span class="k">รอบปัจจุบัน</span>
             <b id="perRange">—</b>
-            <span class="hint">การตัดยอดจะสำรองข้อมูลรอบนี้ไว้ แล้วเริ่มนับชั่วโมงและแต้มของทุกคนใหม่จากศูนย์ กะที่ยังไม่ออกเวรจะไปนับในรอบใหม่</span>
+            <span class="hint">การตัดยอดจะสำรองข้อมูลรอบนี้ไว้ (ตัดย้อนหลังได้ — นับเฉพาะชั่วโมงถึงเวลาที่เลือก ส่วนหลังจากนั้นไปอยู่รอบใหม่) · ระบบตัดอัตโนมัติทุกวันจันทร์ 06:00 น. ถึงสิ้นวันอาทิตย์ ตอนมีคนเปิดเว็บ แล้วเริ่มนับชั่วโมงและแต้มของทุกคนใหม่จากศูนย์ กะที่ยังไม่ออกเวรจะไปนับในรอบใหม่</span>
           </div>
-          <button class="btn primary" id="cutBtn">ตัดยอดรอบนี้</button>
+          <div class="cut-ctl" style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+            <select id="cutWhen" aria-label="ตัดยอดถึงเมื่อไร"><option value="now">ตัดยอดถึงตอนนี้</option><option value="sun" id="cutSunOpt">ถึงสิ้นวันอาทิตย์ที่ผ่านมา</option><option value="custom">กำหนดวัน-เวลาเอง (ย้อนหลัง)</option></select>
+            <span id="cutAtWrap" hidden><input type="datetime-local" id="cutAt"></span>
+            <button class="btn primary" id="cutBtn">ตัดยอดรอบนี้</button>
+            <label class="hint" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="autoCutChk"> ตัดยอดอัตโนมัติทุกวันจันทร์ 06:00 น.</label>
+          </div>
         </div>
 
         <div class="card">
@@ -1217,11 +1222,14 @@ function hm(min){min=Math.round(min);return `${Math.floor(min/60)} ชม. ${pad
 const hours1=min=>(min/60).toFixed(1);
 
 /* ---- stats ---- */
-function statsFor(officer,shifts){
+function statsFor(officer,shifts,from,to){
+  if(from==null) from=periodStart||0; if(to==null) to=Infinity;
   let minutes=0,done=0,dayMs=0,nightMs=0;
-  for(const s of shifts){ if(s.end){minutes+=s.minutes||0;done++;const x=splitMs(s.start,s.end);dayMs+=x.day;nightMs+=x.night} }
+  for(const s of shifts){ if(s.end){
+    const st=Math.max(s.start,from), en=Math.min(s.end,to); if(en<=st) continue;
+    minutes+=(st===s.start&&en===s.end)?(s.minutes||0):(en-st)/60000; done++;const x=splitMs(st,en);dayMs+=x.day;nightMs+=x.night} }
   const points=accPoints(dayMs,nightMs);
-  if(officer&&officer.activeStart) minutes+=(Date.now()-officer.activeStart)/60000;
+  if(officer&&officer.activeStart) minutes+=(Date.now()-Math.max(officer.activeStart,from))/60000;
   const redeemed=officer?.bonusRedeemed||0;
   const avail=Math.max(0,points-redeemed);
   return {minutes,points,dayMs,nightMs,done,redeemed,avail,paid:redeemed>=GOAL?1:0,eligible:(points>=GOAL&&redeemed<GOAL)?1:0};
@@ -1491,7 +1499,9 @@ function notify(kind,o,x){
   }
   embed.url=link; embed.timestamp=new Date().toISOString(); embed.footer={text:'Los Santos County of Fire Department'};
   embed.fields.push({name:'ดูข้อมูล',value:`[เปิดระบบ CAD](${link})`});
-  postHook(url,{username:'CAD',embeds:[embed]}).catch(()=>{});
+  const payload={username:'CAD',embeds:[embed]};
+  if(kind==='cut'&&x&&Array.isArray(x.rows)){notifyCutPdf(url,payload,x);return}
+  postHook(url,payload).catch(()=>{});
 }
 $('#fDiscord').addEventListener('submit',async e=>{
   e.preventDefault(); err('#dMsg','');
@@ -3713,23 +3723,26 @@ $('#fCaseRates').addEventListener('submit',async e=>{
 });
 
 /* ---- report ---- */
-function buildReport(){
-  const by={}; allShifts.forEach(s=>(by[s.badge]=by[s.badge]||[]).push(s));
-  const rows=allOfficers.map(o=>{
-    const st=statsFor({...o,activeStart:null},by[o.badge]||[]);
+function buildReport(cutAt,offs,shs,pStart){
+  offs=offs||allOfficers; shs=shs||allShifts; if(pStart==null) pStart=periodStart;
+  const to=cutAt||Infinity, end=cutAt||Date.now();
+  const by={}; shs.forEach(s=>{if(s.end&&Math.min(s.end,to)>Math.max(s.start,pStart)) (by[s.badge]=by[s.badge]||[]).push(s)});
+  const rows=offs.map(o=>{
+    const st=statsFor({...o,activeStart:null},by[o.badge]||[],pStart,to);
     const ri=rankInfo(o.rank), times=st.points>=GOAL?1:0, rate=+(ri?.rate||0);
-    const done=(by[o.badge]||[]).filter(x=>x.end), nm=done.reduce((a,x)=>a+nightMin(x.start,x.end),0), lastEnd=done.reduce((m,x)=>Math.max(m,x.end),0)||null;
-    return {badge:o.badge,first:o.first,last:o.last,rank:o.rank,category:ri?.category||'',order:rankOrder(o.rank),minutes:Math.round(st.minutes),nightMinutes:nm,dayMinutes:Math.max(0,Math.round(st.minutes)-nm),lastEnd,shifts:st.done,points:st.points,times,paid:st.paid,rate,amount:times*rate};
+    let nm=0,lastEnd=0;
+    (by[o.badge]||[]).forEach(x=>{const a=Math.max(x.start,pStart),b=Math.min(x.end,to);nm+=nightMin(a,b);lastEnd=Math.max(lastEnd,b)});
+    return {badge:o.badge,first:o.first,last:o.last,rank:o.rank,category:ri?.category||'',order:rankOrder(o.rank),minutes:Math.round(st.minutes),nightMinutes:nm,dayMinutes:Math.max(0,Math.round(st.minutes)-nm),lastEnd:lastEnd||null,shifts:st.done,points:st.points,times,paid:st.paid,rate,amount:times*rate};
   }).sort((a,b)=>a.order-b.order||b.amount-a.amount||a.badge.localeCompare(b.badge));
-  const firstShift=allShifts.reduce((m,s)=>Math.min(m,s.start),Infinity);
-  return {periodStart,firstShift:isFinite(firstShift)?firstShift:null,periodEnd:Date.now(),currency:CUR,signer:SIGNER,rows};
+  const firstShift=Object.values(by).flat().reduce((m,s)=>Math.min(m,Math.max(s.start,pStart)),Infinity);
+  return {periodStart:pStart,firstShift:isFinite(firstShift)?firstShift:null,periodEnd:end,currency:CUR,signer:SIGNER,rows};
 }
 const eligibleOf=r=>r.rows.filter(x=>x.times>0);
 const totalOf=r=>eligibleOf(r).reduce((a,x)=>a+x.amount,0);
 const rangeTxt=r=>(r.periodStart?fDate(r.periodStart)+' '+fTime(r.periodStart):'เริ่มใช้งานระบบ')+' – '+fDate(r.periodEnd)+' '+fTime(r.periodEnd);
-function currentRep(){return repSource||buildReport()}
+function currentRep(){return repSource||buildReport(selCut().at)}
 function renderReport(){
-  $('#perRange').textContent=(periodStart?fDate(periodStart)+' '+fTime(periodStart):'เริ่มใช้งานระบบ')+' – ปัจจุบัน';
+  {const c=selCut();$('#perRange').textContent=(periodStart?fDate(periodStart)+' '+fTime(periodStart):'เริ่มใช้งานระบบ')+' – '+(c.at?fDate(c.at)+' '+fTime(c.at):'ปัจจุบัน');fillCutOpts()}
   const r=currentRep(), el=eligibleOf(r), m=n=>fmtMoney(n,r.currency);
   $('#repTitle').textContent=repSource?'รายงานโบนัส · ข้อมูลสำรอง'+(repSource.recalc?' (คำนวณแต้มใหม่ตามกติกาปัจจุบัน)':''):'รายงานโบนัส · รอบปัจจุบัน';
   $('#repBack').hidden=!repSource; $('#cutBtn').disabled=!!repSource;
@@ -3740,24 +3753,86 @@ function renderReport(){
 $('#repBack').onclick=()=>{repSource=null;renderReport()};
 
 /* ---- cutoff + backups ---- */
+/* cut-off point: now | end of last Sunday (Mon 00:00 Thai) | custom */
+const monday0=ts=>{const d=Date.parse(ymdOf(ts)+'T00:00:00+07:00'),dow=new Date(d+7*HOUR).getUTCDay();return d-((dow+6)%7)*DAY}; // Monday 00:00 (TH) of week containing ts
+function selCut(){
+  const v=($('#cutWhen')||{}).value||'now', now=Date.now();
+  if(v==='sun'){const at=monday0(now);return {at:at>(periodStart||0)&&at<=now?at:null,mode:v}}
+  if(v==='custom'){const x=($('#cutAt')||{}).value;const at=x?Date.parse(x+':00+07:00'):NaN;return {at:isFinite(at)?at:null,mode:v,bad:!isFinite(at)}}
+  return {at:null,mode:'now'};
+}
+function fillCutOpts(){
+  const s=$('#cutWhen'); if(!s) return;
+  const m=monday0(Date.now()); $('#cutSunOpt').textContent='ถึงสิ้นวันอาทิตย์ที่ผ่านมา ('+fDate(m-DAY)+' 24:00 / '+fDate(m)+' 00:00)';
+  $('#cutAtWrap').hidden=s.value!=='custom';
+}
+async function loadCutData(){
+  const from=Math.max(0,(periodStart||0)-MAX_SHIFT-DAY);
+  const [os,ss]=await Promise.all([db.collection('officers').get(),db.collection('shifts').where('start','>=',from).get()]);
+  return {offs:os.docs.map(d=>d.data()).filter(d=>d.pwHash),shs:ss.docs.map(d=>({id:d.id,...d.data()}))};
+}
+async function performCut(cutAt,offs,shs,pStart,by){
+  const now=Date.now(), r=buildReport(cutAt,offs,shs,pStart);
+  const doc={createdAt:now,periodStart:r.periodStart,firstShift:r.firstShift,periodEnd:cutAt,currency:CUR,signer:SIGNER,ranks:RANKCFG,goal:GOAL,by:by||'admin',
+    officerCount:r.rows.length,eligibleCount:eligibleOf(r).length,totalAmount:totalOf(r),rows:r.rows,
+    bonusPaidLog:offs.filter(o=>(o.bonusLog||[]).length).map(o=>({badge:o.badge,log:o.bonusLog})),
+    shifts:shs.filter(s=>s.end&&Math.min(s.end,cutAt)>Math.max(s.start,pStart)).map(s=>{const a=Math.max(s.start,pStart),b=Math.min(s.end,cutAt);return {badge:s.badge,name:s.name,start:a,end:b,minutes:Math.round((b-a)/60000),points:shiftPoints(a,b)}})};
+  if(JSON.stringify(doc).length>230000){doc.shifts=[];doc.shiftsOmitted=true}
+  const id='cut-'+cutAt;
+  await db.collection('backups').doc(id).set(doc);
+  await db.doc('config/period').set({start:cutAt,lastCutId:id,lastCutRunAt:now,lastCutBy:by||'admin'});
+  for(const o of offs) if(o.bonusRedeemed||(o.bonusLog||[]).length) await db.doc('officers/'+o.badge).update({bonusRedeemed:0,bonusLog:[]});
+  notify('cut',null,doc);
+  return doc;
+}
+$('#autoCutChk').addEventListener('change',async e=>{try{await db.doc('config/bonus').set({autoCut:e.target.checked},{merge:true});toast(e.target.checked?'เปิดตัดยอดอัตโนมัติ':'ปิดตัดยอดอัตโนมัติ')}catch(x){toast('บันทึกไม่สำเร็จ')}});
+$('#cutWhen').addEventListener('change',()=>{fillCutOpts();renderReport()});
+$('#cutAt').addEventListener('input',renderReport);
 $('#cutBtn').onclick=async e=>{
-  const b=e.currentTarget; if(!armed(b)) return;
+  const b=e.currentTarget; if(mode!=='admin') return;
+  const c=selCut(), now=Date.now();
+  if(c.bad) return toast('เลือกวันและเวลาที่จะตัดยอดก่อน');
+  if(c.mode==='sun'&&!c.at) return toast('ไม่มีวันอาทิตย์ที่ต้องตัดย้อนหลัง (รอบปัจจุบันเริ่มหลังจากนั้นแล้ว)');
+  if(c.at&&(c.at<=(periodStart||0)||c.at>now)) return toast('เวลาตัดยอดต้องอยู่หลังเริ่มรอบ'+(periodStart?' ('+fDate(periodStart)+' '+fTime(periodStart)+')':'')+' และไม่เกินเวลาปัจจุบัน');
+  if(!armed(b)) return;
   b.disabled=true;
   try{
-    const now=Date.now(), r=buildReport(); r.periodEnd=now;
-    const doc={createdAt:now,periodStart:r.periodStart,firstShift:r.firstShift,periodEnd:now,currency:CUR,signer:SIGNER,ranks:RANKCFG,goal:GOAL,
-      officerCount:r.rows.length,eligibleCount:eligibleOf(r).length,totalAmount:totalOf(r),rows:r.rows,
-      bonusPaidLog:allOfficers.filter(o=>(o.bonusLog||[]).length).map(o=>({badge:o.badge,log:o.bonusLog})),
-      shifts:allShifts.filter(s=>s.end).map(s=>({badge:s.badge,name:s.name,start:s.start,end:s.end,minutes:s.minutes,points:ptsOf(s)}))};
-    if(JSON.stringify(doc).length>230000){doc.shifts=[];doc.shiftsOmitted=true}
-    await db.collection('backups').doc('cut-'+now).set(doc);
-    await db.doc('config/period').set({start:now,lastCutId:'cut-'+now});
-    for(const o of allOfficers) if(o.bonusRedeemed||(o.bonusLog||[]).length) await db.doc('officers/'+o.badge).update({bonusRedeemed:0,bonusLog:[]});
-    toast('ตัดยอดและสำรองข้อมูลแล้ว เริ่มรอบใหม่');
-    notify('cut',null,doc);
+    const at=c.at||now;
+    const doc=await performCut(at,allOfficers,allShifts,periodStart,'admin');
+    logAct('cutoff','ตัดยอด'+(c.at?'ย้อนหลัง':''),'ถึง '+fDate(at)+' '+fTime24(at)+' · '+doc.eligibleCount+' คน · '+doc.totalAmount);
+    toast('ตัดยอดและสำรองข้อมูลแล้ว เริ่มรอบใหม่ตั้งแต่ '+fDate(at)+' '+fTime(at));
+    $('#cutWhen').value='now'; fillCutOpts();
   }catch(x){toast('ตัดยอดไม่สำเร็จ: '+(x.message||x.code||''))}
   finally{b.disabled=false}
 };
+
+/* ---- automatic cut-off: every Monday 06:00 (Thai time), counting up to Monday 00:00 ---- */
+let autoBusy=false;
+async function autoCutCheck(){
+  if(autoBusy||!db) return;
+  const now=Date.now(), m=monday0(now), trig=m+6*HOUR;
+  if(now<trig) return;
+  autoBusy=true;
+  try{
+    const bs=await db.doc('config/bonus').get(); if(bs.exists&&bs.data().autoCut===false) return;
+    const ref=db.doc('config/period'); let pStart=0, ok=false;
+    const key='auto-'+m;
+    await db.runTransaction(async tx=>{
+      const s=await tx.get(ref), d=s.exists?s.data():{};
+      pStart=d.start||0; ok=false;
+      if(pStart>=m-DAY) return; // already cut since last Sunday 00:00 (manual or auto)
+      const c=d.autoClaim; if(c&&c.key===key&&now-c.at<5*60000) return;
+      tx.set(ref,{...d,autoClaim:{key,at:now}}); ok=true;
+    });
+    if(!ok) return;
+    try{
+      const {offs,shs}=await loadCutData();
+      const doc=await performCut(m,offs,shs,pStart,'auto');
+      logAct('cutoff','ตัดยอดอัตโนมัติ','ถึง '+fDate(m)+' 00:00 · '+doc.eligibleCount+' คน · '+doc.totalAmount,{role:'system',badge:'',name:'ระบบอัตโนมัติ'});
+    }catch(x){ try{await ref.set({start:pStart,autoClaim:null},{merge:true})}catch(e){} }
+  }catch(e){}
+  finally{autoBusy=false}
+}
 /* ---- hours per officer ---- */
 let hrSrc='current';
 function recalcBackup(k){
@@ -3783,7 +3858,7 @@ function hoursRows(){
     const now=Date.now(), by={}; allShifts.forEach(s=>(by[s.badge]=by[s.badge]||[]).push(s));
     const rows=allOfficers.map(o=>{
       let mins=0,nm=0,n=0,dMs=0,nMs=0,last=null;
-      for(const s of by[o.badge]||[]){const e=s.end||now;mins+=s.end?(s.minutes||0):(now-s.start)/60000;nm+=nightMin(s.start,e);if(s.end){n++;const x=splitMs(s.start,s.end);dMs+=x.day;nMs+=x.night}last=Math.max(last||0,s.start)}
+      for(const s of by[o.badge]||[]){const st=Math.max(s.start,periodStart||0),e=s.end||now;if(e<=st)continue;mins+=(s.end&&st===s.start)?(s.minutes||0):(e-st)/60000;nm+=nightMin(st,e);if(s.end){n++;const x=splitMs(st,s.end);dMs+=x.day;nMs+=x.night}last=Math.max(last||0,s.start)}
       mins=Math.round(mins); nm=Math.min(nm,mins);
       return {badge:o.badge,name:o.first+' '+o.last,rank:o.rank,order:rankOrder(o.rank),minutes:mins,night:nm,day:mins-nm,shifts:n,points:accPoints(dMs,nMs),last,live:!!o.activeShiftId};
     });
@@ -3877,9 +3952,8 @@ function paperPages(r){
     ${N>1?`<div class="pno">หน้า ${pi+1} / ${N}</div>`:''}
   </div>`);
 }
-async function makePdf(r,btn){
-  const t=btn.textContent; btn.disabled=true; btn.textContent='กำลังสร้าง PDF…';
-  const host=$('#paperHost');
+async function buildPdf(r,wantPreview){
+  const host=$('#paperHost'); let preview=null;
   try{
     await pdfLibs(); if(document.fonts&&document.fonts.ready) await document.fonts.ready;
     host.innerHTML=paperPages(r).join('');
@@ -3889,11 +3963,35 @@ async function makePdf(r,btn){
       const c=await window.html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',logging:false});
       if(i) pdf.addPage();
       pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,595.28,841.89);
+      if(i===0&&wantPreview) preview=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85));
     }
+    return {blob:pdf.output('blob'),preview};
+  }finally{host.innerHTML=''}
+}
+async function makePdf(r,btn){
+  const t=btn.textContent; btn.disabled=true; btn.textContent='กำลังสร้าง PDF…';
+  try{
+    const {blob}=await buildPdf(r);
     const ts=r.createdAt||Date.now();
-    await saveFile('LSFD-bonus-report-'+fileDate(ts)+'.pdf',pdf.output('blob'));
+    await saveFile('LSFD-bonus-report-'+fileDate(ts)+'.pdf',blob);
   }catch(x){toast('สร้าง PDF ไม่สำเร็จ: '+(x.message||x))}
-  finally{host.innerHTML='';btn.disabled=false;btn.textContent=t}
+  finally{btn.disabled=false;btn.textContent=t}
+}
+async function postHookFiles(url,payload,files){
+  const fd=new FormData(); fd.append('payload_json',JSON.stringify(payload));
+  files.forEach((f,i)=>fd.append('files['+i+']',f.blob,f.name));
+  const r=await fetch(url,{method:'POST',body:fd});
+  if(!r.ok) throw new Error('Discord ตอบกลับ '+r.status);
+}
+async function notifyCutPdf(url,payload,x){
+  try{
+    const {blob,preview}=await buildPdf(x,true), d=fileDate(x.createdAt||Date.now());
+    const files=[{blob,name:'LSFD-bonus-report-'+d+'.pdf'}];
+    if(preview){files.push({blob:preview,name:'report-page1.jpg'});payload.embeds[0].image={url:'attachment://report-page1.jpg'}}
+    payload.embeds[0].fields.push({name:'📄 เอกสาร PDF',value:'ไฟล์ PDF แนบอยู่ในข้อความนี้ กดที่ไฟล์เพื่อดาวน์โหลด'});
+    payload.attachments=files.map((f,i)=>({id:i,filename:f.name}));
+    await postHookFiles(url,payload,files);
+  }catch(e){ delete payload.attachments; if(payload.embeds[0].image) delete payload.embeds[0].image; postHook(url,payload).catch(()=>{}) }
 }
 
 /* two-step confirm (no native dialogs in the viewer) */
@@ -3926,7 +4024,8 @@ show('vAuth');
   if(typeof firebaseConfig==='undefined'){show('vNoDb');$('#noDbMsg').textContent='ไม่พบไฟล์ config.js ให้อัปโหลด config.js ไว้ในที่เดียวกับ index.html';return}
   if(!firebaseConfig.apiKey||firebaseConfig.apiKey==='PASTE_HERE'){show('vNoDb');$('#noDbMsg').textContent='ยังไม่ได้ใส่ค่า firebaseConfig ในไฟล์ config.js';return}
   try{firebase.initializeApp(firebaseConfig);db=firebase.firestore()}catch(e){show('vNoDb');$('#noDbMsg').textContent='เชื่อมต่อ Firebase ไม่สำเร็จ: '+e.message;return}
-  db.doc('config/bonus').onSnapshot(s=>{const d=s.exists?s.data():{};if(Array.isArray(d.ranks)&&d.ranks.length)RANKCFG=d.ranks;CUR=d.currency||'LSD';if(typeof d.signer==='string')SIGNER=d.signer;CASETYPES=(Array.isArray(d.caseTypes)&&d.caseTypes.length)?d.caseTypes.filter(x=>typeof x==='string'&&x):[...DEFAULT_CASE_TYPES];CASERATES={...DEFAULT_CASE_RATES,...(d.caseRates||{})};if(typeof renderCaseTypes==='function'){renderCaseTypes();fillCaseTypeSelect()}if(typeof renderCaseFee==='function'&&mode==='admin'){fillCaseRates();renderCaseFee()}DISCORD=d.discord||{};STATION=d.stationState||null;renderStation();renderDiscord();fillRankSelect();renderRates();if(mode==='admin')renderAdmin()},()=>{});
+  db.doc('config/bonus').onSnapshot(s=>{const d=s.exists?s.data():{};if(Array.isArray(d.ranks)&&d.ranks.length)RANKCFG=d.ranks;CUR=d.currency||'LSD';if(typeof d.signer==='string')SIGNER=d.signer;CASETYPES=(Array.isArray(d.caseTypes)&&d.caseTypes.length)?d.caseTypes.filter(x=>typeof x==='string'&&x):[...DEFAULT_CASE_TYPES];CASERATES={...DEFAULT_CASE_RATES,...(d.caseRates||{})};if(typeof renderCaseTypes==='function'){renderCaseTypes();fillCaseTypeSelect()}if(typeof renderCaseFee==='function'&&mode==='admin'){fillCaseRates();renderCaseFee()}DISCORD=d.discord||{};{const ac=document.getElementById('autoCutChk');if(ac)ac.checked=d.autoCut!==false}STATION=d.stationState||null;renderStation();renderDiscord();fillRankSelect();renderRates();if(mode==='admin')renderAdmin()},()=>{});
+  setTimeout(autoCutCheck,4000); setInterval(autoCutCheck,60000);
   if(lsGet('lsfd_admin')==='1'){enterAdmin();return}
   const saved=lsGet('lsfd_badge');
   if(saved){try{const s=await db.doc('officers/'+saved).get();if(s.exists&&s.data().pwHash){enter(saved);return}}catch(e){}lsSet('lsfd_badge',null)}
